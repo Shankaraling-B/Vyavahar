@@ -1,6 +1,10 @@
 # CHANGELOG.md – Vyavahar
 Newest first.
 
+## 2026-12-02 23:15 IST
+**Asked:** I'll continue from another Claude account in a new project; give me next steps and prompts.
+**Changed:** Added HANDOFF.md (setup steps, project instructions, first prompt) and BRIEF.md (original brief, word for word). Updated PLAN.md.
+
 ## 2026-12-02 23:10 IST
 **Asked:** Connected GitHub (account Shankaraling-B); keep the repo public for now.
 **Changed:** Used the existing empty repo Shankaraling-B/Vyavahar and uploaded CLAUDE.md, PLAN.md, CHANGELOG.md and DATA-DESIGN.md. Added a risk: repo must be made private before any real store data.

@@ -1,6 +1,6 @@
 # CLAUDE.md – Vyavahar
 
-Read this first in every session. Then read PLAN.md and continue from the next open item.
+Read this first in every session. Then read PLAN.md and continue from the next open item. BRIEF.md is riyaz's original brief (decisions here win). DATA-DESIGN.md is the Phase 2 draft.
 Last updated: 2026-12-02 23:10 IST
 
 ## 1. What the app is
