@@ -1,12 +1,20 @@
 # CHANGELOG.md – Vyavahar
 Newest first.
 
+## 2026-12-03 11:10 IST
+**Asked:** Defaults OK for the 3 Phase 3 decisions; save the prompts.
+**Changed:**
+- Saved prompts/read_bill.md and prompts/weekly_summary.md to the repo.
+- Decided: (1) the weekly summary numbers come from tools/weekly_facts.py (uses core.py), Claude only writes words; (2) bill drafts copy the printed total and the app adds up the lines; (3) both Claude jobs push straight to main.
+- PLAN.md: Phase 3 done; added tools/weekly_facts.py to Phase 5.
+- CLAUDE.md: decisions table updated (next commit).
+
 ## 2026-12-02 23:45 IST
 **Asked:** Continue Vyavahar. Data-design answers: defaults OK (1 yes, 2 yes, 3 yes). Fold the design into CLAUDE.md 6–8, mark Phase 2 done, start Phase 3 drafts.
 **Changed:**
 - CLAUDE.md sections 6–8 now hold the final folder layout, data columns, saving rules and formulas. The 3 answers are added to the decisions table. Added one open question: where the "stock count was wrong" correction row is saved.
 - PLAN.md: Phase 2 done; Phase 3 in progress.
-- Drafted prompts/read_bill.md and prompts/weekly_summary.md for riyaz to review. Not saved to the repo yet.
+- Drafted prompts/read_bill.md and prompts/weekly_summary.md for riyaz to review.
 
 ## 2026-12-02 23:15 IST
 **Asked:** I'll continue from another Claude account in a new project; give me next steps and prompts.
