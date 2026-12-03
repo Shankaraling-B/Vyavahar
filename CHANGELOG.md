@@ -1,6 +1,13 @@
 # CHANGELOG.md – Vyavahar
 Newest first.
 
+## 2026-12-02 23:45 IST
+**Asked:** Continue Vyavahar. Data-design answers: defaults OK (1 yes, 2 yes, 3 yes). Fold the design into CLAUDE.md 6–8, mark Phase 2 done, start Phase 3 drafts.
+**Changed:**
+- CLAUDE.md sections 6–8 now hold the final folder layout, data columns, saving rules and formulas. The 3 answers are added to the decisions table. Added one open question: where the "stock count was wrong" correction row is saved.
+- PLAN.md: Phase 2 done; Phase 3 in progress.
+- Drafted prompts/read_bill.md and prompts/weekly_summary.md for riyaz to review. Not saved to the repo yet.
+
 ## 2026-12-02 23:15 IST
 **Asked:** I'll continue from another Claude account in a new project; give me next steps and prompts.
 **Changed:** Added HANDOFF.md (setup steps, project instructions, first prompt) and BRIEF.md (original brief, word for word). Updated PLAN.md.
