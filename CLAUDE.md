@@ -1,7 +1,7 @@
 # CLAUDE.md – Vyavahar
 
-Read this first in every session. Then read PLAN.md and continue from the next open item. BRIEF.md is riyaz's original brief (decisions here win). DATA-DESIGN.md is the Phase 2 draft.
-Last updated: 2026-12-02 23:10 IST
+Read this first in every session. Then read PLAN.md and continue from the next open item. BRIEF.md is riyaz's original brief (decisions here win). DATA-DESIGN.md is the approved Phase 2 data design; it is now folded into sections 6–8 below, and this file wins if they differ.
+Last updated: 2026-12-02 23:40 IST
 
 ## 1. What the app is
 Vyavahar is a simple app for a local kirana store. It tracks stock (by batch and expiry date), sales, write-offs, profit, and what the store owes each supplier.
@@ -52,44 +52,123 @@ The owner never chats with Claude. They only use the app.
 | Weekly summary day | Monday morning (IST) |
 | Language | Kannada and English shown side by side |
 | Stock order for sales | First Expiry, First Out: a sale takes from the batch that expires first |
+| New buying price on a bill (Phase 2) | The app asks with one tap whether to update the item's default buy price |
+| Loose items (Phase 2) | Sold and stocked in kg, g, L or ml with decimals, e.g. 0.5 kg |
+| Opening stock (Phase 2) | A quick opening-stock screen for day one; expiry is optional there |
 
-## 6. Folder layout (draft, to be finalised in Phase 2)
+## 6. Folder layout (final, approved 2026-12-02)
 ```
-app/                     Streamlit code (storage.py, data.py, core.py, screens, words.py)
-prompts/                 read_bill.md, weekly_summary.md  (do not edit unless asked)
-tools/                   make_test_store.py, build_excel.py
-tests/
-stores/<store-id>/
-  items.csv
-  batches.csv
-  purchases.csv
-  writeoffs.csv
-  suppliers.csv
-  supplier_ledger.csv
-  sales/<YYYY-MM>.csv
-  bills/<date>-<supplier>-bill.jpg|pdf
-  bills/<date>-<supplier>-draft.json
-  bills/<date>-<supplier>-status.json
-  summaries/<date>-weekly.md
+vyavahar/                          (GitHub repo Shankaraling-B/Vyavahar)
+├── CLAUDE.md  PLAN.md  CHANGELOG.md  BRIEF.md  DATA-DESIGN.md  HANDOFF.md
+├── requirements.txt               (Streamlit version locked)
+├── app/
+│   ├── main.py                    starts the app, password, top bar
+│   ├── storage.py                 talks to GitHub only
+│   ├── data.py                    reads/writes CSVs, builds tables
+│   ├── core.py                    ALL money and stock rules
+│   ├── words.py                   English + Kannada texts
+│   └── screens/ today.py sell.py stock.py suppliers.py reports.py
+├── prompts/                       read_bill.md, weekly_summary.md (do not edit unless asked)
+├── tools/                         make_test_store.py, build_excel.py
+├── tests/
+└── stores/
+    └── store-01/
+        ├── store.csv              name, people, settings
+        ├── items.csv
+        ├── suppliers.csv
+        ├── batches.csv            stock arrivals (one row per batch)
+        ├── purchases.csv          supplier bills (one row per bill)
+        ├── supplier-ledger.csv    purchase / payment / return money lines
+        ├── writeoffs.csv
+        ├── sales/2026-12.csv      one file per month
+        ├── bills/2026-12-05-ramesh-traders-bill.jpg
+        ├── bills/2026-12-05-ramesh-traders-status.json
+        ├── bills/2026-12-05-ramesh-traders-draft.json
+        └── summaries/2026-12-07-weekly.md
 ```
-**File-name rule:** lowercase, hyphens, no spaces. Dated files start with the date (YYYY-MM-DD).
+**File-name rule:** lowercase, hyphens, no spaces. Dated files start with `YYYY-MM-DD`. If one supplier has two bills on the same day, add `-2`.
+**Size check:** about 450 sale lines a day is about 13,500 a month, about 1.1 MB. That is at the 1 MB comfort size, so the app reads big files the raw way (works up to 100 MB). If the store gets busier, switch to one sales file per week.
 
 ## 7. Data columns
-To be designed in Phase 2. Every row has at least: `id`, `created_at` (IST), `entered_by`, and `reverses_id` for corrections.
+**The idea:** everything is plain CSV that opens in Numbers or Google Sheets. Rows are only ever added, never changed or deleted. A mistake is fixed by adding a reversal row, then a correct row. Current stock and supplier balances are not stored; the app calculates them every time. The master lists (`items.csv`, `suppliers.csv`, `store.csv`) also only get new rows: the newest row for the same `item_id` / `supplier_id` / `key` wins.
 
-## 8. Calculation rules (draft, to be finalised in Phase 2)
-- Revenue = sum of (quantity × selling price) on sales rows, minus reversals.
-- Cost of goods sold = sum of (quantity × buying price of the batch it came from).
-- Gross profit = revenue − cost of goods sold.
-- Loss from write-offs = sum of (quantity × batch buying price) for write-offs.
-- Net = gross profit − write-off loss.
-- Days of stock left = current quantity ÷ average daily sales over the last 30 days.
-- Fast and slow sellers: to be defined in Phase 2.
-- Supplier balance = purchases on credit − payments − returns.
-- Due soon means due within 7 days. Overdue means past the due date with balance > 0.
+**Common columns (every data row):**
+| Column | Example | Meaning |
+|---|---|---|
+| `id` | `s-20261205-1432-7f3a` | Unique id: type letter + date + time + random. Also stops double saves |
+| `created_at` | `2026-12-05T14:32:10+05:30` | When it was saved (IST) |
+| `entered_by` | `owner` / `helper` | Who tapped Save |
+| `reverses_id` | blank or an id | If filled, this row cancels that row |
+| `note` | free text | Optional |
+
+**Files (each also has the common columns):**
+| File | Columns | Notes |
+|---|---|---|
+| `store.csv` | `key, value, created_at, entered_by` | Keys: `store_name`, `people`, `expiry_soon_days` (7), `expiry_later_days` (30), `dead_stock_days` (30), `due_soon_days` (7), `low_stock_days` (7) |
+| `items.csv` | `item_id, name_en, name_kn, unit, buy_price, sell_price, supplier_id, has_expiry, reorder_level, active` | `unit`: pcs / kg / g / L / ml / pack. Prices are defaults; a sale saves the price actually used. `has_expiry`: yes/no. `reorder_level` optional (blank = use days of stock left). `active` = no hides it from Sell, history kept |
+| `suppliers.csv` | `supplier_id, name, phone, credit_days, active` | `credit_days` fills the due date, e.g. 15 |
+| `batches.csv` | `batch_id, item_id, purchase_id, qty, buy_price, expiry_date, received_date` | `purchase_id` is blank for opening stock. `expiry_date` is blank if the item has no expiry, or for opening stock where it is not typed |
+| `purchases.csv` | `purchase_id, supplier_id, bill_no, bill_date, total_amount, paid_now, due_date, bill_file` | `paid_now` is paid on the spot (0 if all on credit). `due_date` = bill_date + credit_days unless changed |
+| `supplier-ledger.csv` | `entry_id, supplier_id, type, amount, entry_date, purchase_id, due_date, mode` | `type`: `purchase` (+) · `payment` (−) · `return` (−) · `opening` (+ or −). `mode` (payments only): cash / UPI / bank |
+| `writeoffs.csv` | `writeoff_id, batch_id, item_id, qty, reason` | `reason`: expired / damaged / other |
+| `sales/YYYY-MM.csv` | `line_id, bill_id, item_id, batch_id, qty, sell_price, buy_price` | One row per item line; one bill = several rows with the same `bill_id`. The app picks `batch_id` by First Expiry, First Out; a line needing 2 batches becomes 2 rows. `buy_price` is copied from the batch so past profit never changes |
+
+**Quantities** may have decimals (for example 0.5 kg of rice). Loose items are entered in kg, g, L or ml.
+
+**bills/<date>-<supplier>-status.json** (the contract between the app and Claude):
+```json
+{ "bill_file": "2026-12-05-ramesh-traders-bill.jpg",
+  "status": "uploaded",
+  "uploaded_at": "...", "uploaded_by": "owner",
+  "draft_at": null, "decided_at": null, "decided_by": null,
+  "purchase_id": null, "problem": null }
+```
+- Status order: `uploaded` → `draft_ready` → `confirmed` or `rejected`. Or `unreadable` if Claude cannot read the bill.
+- The app writes `uploaded`, `confirmed`, `rejected`. Claude writes only `draft_ready` / `unreadable` and the `-draft.json` file. Claude never touches the CSVs.
+
+**bills/<date>-<supplier>-draft.json:** supplier name as read, bill no, date, and lines of (name as read, matched `item_id` or null, qty, unit, price, expiry if printed), plus the total as printed on the bill. The app adds up the lines itself and compares. The owner checks the draft on screen, fixes anything, and confirms. Only then does the app write the purchase rows.
+
+**Opening stock (day one):** a quick screen to type current stock fast. It writes batch rows with a blank `purchase_id`. Expiry is optional here.
+
+**Buying price changes:** when a confirmed bill has a different buying price for an item, the app asks with one tap whether to update the item's default buy price (a new `items.csv` row).
+
+### Saving rules (built into the app)
+1. **One commit per action.** A sale bill, a purchase with its batches and ledger rows, or a confirmed draft is one GitHub commit: all or nothing.
+2. **No double save.** The `id` is made when the screen opens, not when Save is tapped. Before saving, the app checks if that id exists and skips if so.
+3. **Two phones at once.** Save only if the file has not changed since it was read. If it has, re-read, add the rows again and retry up to 3 times. Never overwrite.
+4. **Selling more than the stock:** the app warns and blocks saving unless the owner taps "Stock count was wrong", which records a stock correction row (file and columns still to be decided, see section 16).
+5. Uploads must be jpg, png or pdf, at most 5 MB. Photos are shrunk before saving.
+
+## 8. Calculation rules (final, approved 2026-12-02; all live in `core.py`)
+"Live" rows are rows that are not reversals and have not been reversed. A batch with no expiry date is never expired or expiring.
+| Number | Rule |
+|---|---|
+| Batch stock left | batch qty − live sold qty from that batch − live write-off qty from that batch |
+| Item stock | sum of its batches' stock left |
+| Stock value | Σ batch stock left × batch buy_price |
+| Revenue (period) | Σ qty × sell_price on live sale lines in the period |
+| Cost of goods sold | Σ qty × buy_price on those same lines |
+| Gross profit | Revenue − cost of goods sold |
+| Write-off loss | Σ qty × batch buy_price on live write-offs in the period |
+| Net profit | Gross profit − write-off loss |
+| Expired | batch stock left > 0 and expiry_date < today |
+| Expiring soon | 0 ≤ days to expiry ≤ 7 (red); 8–30 (amber) |
+| Value at risk | Σ stock left × buy_price for those batches |
+| Avg daily sales | qty sold in the last 30 days ÷ 30 (or ÷ days since the item was added, if fewer) |
+| Days of stock left | item stock ÷ avg daily sales (blank if no sales) |
+| Running low – reorder | stock ≤ reorder_level, or days of stock left ≤ 7 |
+| Fast sellers | top 20 items by qty sold in the last 30 days that had a sale at least every other day |
+| Slow sellers | has stock, sold in the last 30 days, but days of stock left > 60 |
+| Dead stock | has stock and no sale in the last 30 days (only items older than 30 days) |
+| Supplier balance | Σ purchase + opening − payment − return (live ledger rows) |
+| Due amount per bill | Oldest first: payments and returns knock off the oldest unpaid purchases first |
+| Due soon | an unpaid bill with due_date within 7 days |
+| Overdue | an unpaid bill with due_date before today |
+
+**Worked example (becomes a test):** Batch A: 10 Parle-G at ₹8, expiring 10 Dec. Batch B: 20 at ₹8.50, expiring 20 Jan. On 5 Dec, sell 12 at ₹10. The app takes 10 from A and 2 from B. Revenue = ₹120. COGS = 10×8 + 2×8.50 = ₹97. Gross profit = ₹23. Stock left = 18, all from batch B.
 
 ## 9. Screens (draft, mockup in Phase 4)
-Today · Sell · Stock · Suppliers · Reports.
+Today · Sell · Stock · Suppliers · Reports. Stock also holds the day-one opening-stock entry.
 Rules: big buttons, few words, one hand. Keep a free band at the bottom (Streamlit's own buttons sit there). Every screen opens at the top. Money is shown as ₹ with Indian grouping (₹1,25,000). Include a Refresh button and a quiet automatic check every few minutes.
 
 ## 10. How to change the app
@@ -139,6 +218,7 @@ Phase 6 plan: a pretend store from `tools/make_test_store.py`, pytest for every 
 - First working version: target early January 2027
 - Owner's OK to keep store data in riyaz's GitHub: riyaz asks before any real data goes in
 - Exact times for the scheduled tasks
+- Stock correction row ("Stock count was wrong"): which file and columns. Not yet defined in the data design. Decide in Phase 4/5
 
 ## 17. Working rules
 - riyaz works from an iPad and is not a Python or GitHub user. Explain one step at a time and wait when a step needs them.
