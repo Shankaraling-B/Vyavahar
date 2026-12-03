@@ -67,7 +67,7 @@ Plain words, short sentences. Each point is two lines: Kannada first, then Engli
 - …
 
 ## ಅವಧಿ ಮುಗಿಯುವ ಮೊದಲು ರಿಯಾಯಿತಿ ಪರಿಗಣಿಸಿ / Consider a discount before expiry
-- <name_kn>: <qty> ಉಳಿದಿದೆ, <days> ದಿನ ಬಾಕಿ, ಮಲ್ಯ <value_display>
+- <name_kn>: <qty> ಉಳಿದಿದೆ, <days> ದಿನ ಬಾಕಿ, ಮೌಲ್ಯ <value_display>
 - <name_en>: <qty> left, <days> days to go, worth <value_display>
 
 ## ಮಾರಾಟವಾಗದೆ ಉಳಿದವು / Slow and unsold
