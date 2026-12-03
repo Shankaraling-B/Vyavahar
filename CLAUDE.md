@@ -1,7 +1,7 @@
 # CLAUDE.md – Vyavahar
 
 Read this first in every session. Then read PLAN.md and continue from the next open item. BRIEF.md is riyaz's original brief (decisions here win). DATA-DESIGN.md is the approved Phase 2 data design; it is now folded into sections 6–8 below, and this file wins if they differ.
-Last updated: 2026-12-02 23:40 IST
+Last updated: 2026-12-03 11:10 IST
 
 ## 1. What the app is
 Vyavahar is a simple app for a local kirana store. It tracks stock (by batch and expiry date), sales, write-offs, profit, and what the store owes each supplier.
@@ -35,7 +35,7 @@ The owner never chats with Claude. They only use the app.
 | App | Python + Streamlit | Hosted on Streamlit Community Cloud (free) |
 | Storage | GitHub repo `Shankaraling-B/Vyavahar`, plain CSV files | No separate database. Currently PUBLIC (riyaz's choice, 2026-12-02); must be made PRIVATE before any real store data |
 | App ↔ repo | GitHub REST API, fine-grained token (this repo only, Contents read/write) | Token kept in Streamlit Secrets |
-| AI jobs | Claude cloud scheduled tasks on riyaz's plan | Read bill photos into drafts, write the weekly summary |
+| AI jobs | Claude cloud scheduled tasks on riyaz's plan | Read bill photos into drafts, write the weekly summary. Recipes: `prompts/read_bill.md`, `prompts/weekly_summary.md` |
 | Excel copies | Built from the CSVs by a script | Never edited by hand |
 
 ## 5. Decisions (Phase 0, 2026-12-02)
@@ -55,6 +55,9 @@ The owner never chats with Claude. They only use the app.
 | New buying price on a bill (Phase 2) | The app asks with one tap whether to update the item's default buy price |
 | Loose items (Phase 2) | Sold and stocked in kg, g, L or ml with decimals, e.g. 0.5 kg |
 | Opening stock (Phase 2) | A quick opening-stock screen for day one; expiry is optional there |
+| Weekly summary numbers (Phase 3) | `tools/weekly_facts.py` (uses `core.py`) makes the numbers file. Claude only writes words around those numbers and never calculates |
+| Bill draft totals (Phase 3) | Claude copies the total and line amounts as printed. The app adds up the lines itself and compares |
+| Where AI jobs push (Phase 3) | Straight to `main`, because the app reads `main`. Each job commits only its own draft or summary files, one commit each |
 
 ## 6. Folder layout (final, approved 2026-12-02)
 ```
@@ -69,7 +72,7 @@ vyavahar/                          (GitHub repo Shankaraling-B/Vyavahar)
 │   ├── words.py                   English + Kannada texts
 │   └── screens/ today.py sell.py stock.py suppliers.py reports.py
 ├── prompts/                       read_bill.md, weekly_summary.md (do not edit unless asked)
-├── tools/                         make_test_store.py, build_excel.py
+├── tools/                         make_test_store.py, build_excel.py, weekly_facts.py
 ├── tests/
 └── stores/
     └── store-01/
@@ -126,7 +129,7 @@ vyavahar/                          (GitHub repo Shankaraling-B/Vyavahar)
 - Status order: `uploaded` → `draft_ready` → `confirmed` or `rejected`. Or `unreadable` if Claude cannot read the bill.
 - The app writes `uploaded`, `confirmed`, `rejected`. Claude writes only `draft_ready` / `unreadable` and the `-draft.json` file. Claude never touches the CSVs.
 
-**bills/<date>-<supplier>-draft.json:** supplier name as read, bill no, date, and lines of (name as read, matched `item_id` or null, qty, unit, price, expiry if printed), plus the total as printed on the bill. The app adds up the lines itself and compares. The owner checks the draft on screen, fixes anything, and confirms. Only then does the app write the purchase rows.
+**bills/<date>-<supplier>-draft.json:** supplier name as read, bill no, date, and lines of (name as read, matched `item_id` or null, qty, unit, price, expiry if printed), plus the total as printed on the bill. The app adds up the lines itself and compares. The owner checks the draft on screen, fixes anything, and confirms. Only then does the app write the purchase rows. The exact draft format is in `prompts/read_bill.md` (numbers are written as text, exactly as printed; unclear fields are `null` and listed in `unclear`).
 
 **Opening stock (day one):** a quick screen to type current stock fast. It writes batch rows with a blank `purchase_id`. Expiry is optional here.
 
@@ -180,9 +183,9 @@ Phase 6 plan: a pretend store from `tools/make_test_store.py`, pytest for every 
 ## 12. Scheduled tasks
 | Name | Time (IST) | Does | Notify | ID |
 |---|---|---|---|---|
-| read-bills | nightly, odd minute (TBD) | Bill photos → draft JSON | – | – |
+| read-bills | nightly, odd minute (TBD) | Bill photos → draft JSON (`prompts/read_bill.md`) | – | – |
 | read-bills-catch-up | later the same night | Re-runs if the first one missed | – | – |
-| weekly-summary | Monday morning (TBD) | Writes the summary .md | – | – |
+| weekly-summary | Monday morning (TBD) | Runs `tools/weekly_facts.py`, then writes the summary .md (`prompts/weekly_summary.md`) | – | – |
 | check-jobs | after the catch-up run | Tells riyaz "All done" or what failed | yes | – |
 
 ## 13. Secrets (Streamlit Secrets only)
@@ -198,7 +201,7 @@ Phase 6 plan: a pretend store from `tools/make_test_store.py`, pytest for every 
 - **Claude scheduled tasks:**
   - Runs at most once an hour and uses subscription usage.
   - A run that hits the usage limit does NOT retry by itself.
-  - By default it pushes to a `claude/…` branch, so the prompt must name the branch.
+  - By default it pushes to a `claude/…` branch, so the prompt must name the branch (our prompts name `main`).
   - Times exactly on the hour can start late, so use odd minutes.
 
 ## 15. Risks
@@ -211,6 +214,7 @@ Phase 6 plan: a pretend store from `tools/make_test_store.py`, pytest for every 
 - Only riyaz can fix things.
 - The GitHub account is Shankaraling-B, not riyaz's own (RiyazNadaf): that account's owner must stay available for tokens and Streamlit.
 - The store owner must agree to their data being kept in riyaz's GitHub.
+- The weekly summary job depends on `tools/weekly_facts.py`. Until it is built, the job stops and reports a failure rather than guessing numbers.
 
 ## 16. Open questions
 - When to switch the repo to private (must be before real data)
@@ -219,6 +223,7 @@ Phase 6 plan: a pretend store from `tools/make_test_store.py`, pytest for every 
 - Owner's OK to keep store data in riyaz's GitHub: riyaz asks before any real data goes in
 - Exact times for the scheduled tasks
 - Stock correction row ("Stock count was wrong"): which file and columns. Not yet defined in the data design. Decide in Phase 4/5
+- Kannada wording in `prompts/weekly_summary.md`: riyaz to read it and say if anything sounds wrong
 
 ## 17. Working rules
 - riyaz works from an iPad and is not a Python or GitHub user. Explain one step at a time and wait when a step needs them.
